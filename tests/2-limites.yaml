@@ -1,0 +1,62 @@
+# Tests fonctionnels Baygon — NAVAL RADAR (1h30)
+# Fichier : 2-limites
+version: 1
+name: "Niveau 2 : cas limites — flotte non déployée, 0 tir, tous les navires coulés"
+points: 3.5
+executable: ../app
+filters:
+  trim: true
+tests:
+
+- name: CDC-1 Graine, menu et garde
+  points: 1
+  tests:
+  - name: options 3, 4, 5 et 6 avant tout déploiement -> No fleet deployed.
+    points: 0.5
+    stdin: "3\n4\n5\n6\n0\n"
+    exit: 0
+    stdout:
+    - regex: (?s)No fleet deployed\..*No fleet deployed\..*No fleet deployed\..*No fleet deployed\.
+    - not:
+      - contains: "C0 C1"
+      - contains: "MISSION REPORT"
+  - name: rapport immédiatement après chargement (0 tir, pas de division par zéro)
+    points: 0.5
+    stdin: "2\n6\n0\n"
+    exit: 0
+    stdout:
+    - contains: "Shots fired   : 0"
+    - contains: "Accuracy      : 0.0 %"
+    - contains: "Ships left    : 4"
+    - contains: "Closest miss  : n/a"
+    - not:
+      - contains: "Miss history"
+
+- name: CDC-2 Déploiement sans doublon
+  points: 1
+  tests:
+  - name: "déploiement aléatoire : exactement 4 navires distincts (Ships left : 4)"
+    points: 1
+    args: ["13"]
+    stdin: "1\n6\n0\n"
+    exit: 0
+    stdout:
+    - contains: Random fleet deployed (4 ships).
+    - contains: "Ships left    : 4"
+
+- name: CDC-4 Tous les navires coulés et tir sur case vide ensuite
+  points: 1.5
+  tests:
+  - name: "couler les 4 navires démo puis tirer dans l'eau (aucun navire restant)"
+    points: 1.5
+    stdin: "2\n5\n0\n1\n5\n1\n3\n5\n3\n0\n5\n4\n4\n5\n0\n0\n6\n0\n"
+    exit: 0
+    stdout:
+    - contains: "HIT at (R4, C4)! All ships sunk!"
+    - contains: "MISS at (R0, C0)! No ships remaining."
+    - contains: "Shots fired   : 5"
+    - contains: "Hits          : 4"
+    - contains: "Misses        : 1"
+    - contains: "Accuracy      : 80.0 %"
+    - contains: "Ships left    : 0"
+    - contains: "Closest miss  : n/a"

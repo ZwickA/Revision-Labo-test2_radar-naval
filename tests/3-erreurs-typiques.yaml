@@ -1,0 +1,53 @@
+# Tests fonctionnels Baygon — NAVAL RADAR (1h30)
+# Fichier : 3-erreurs-typiques
+version: 1
+name: "Niveau 3 : erreurs typiques — chaque test vise une erreur classique"
+points: 3
+executable: ../app
+filters:
+  trim: true
+tests:
+
+- name: CDC-1 Réinitialisation et EOF
+  points: 1
+  tests:
+  - name: "recharger une flotte remet à zéro les compteurs (hits, misses, historique)"
+    points: 0.5
+    stdin: "2\n5\n0\n0\n5\n0\n1\n2\n6\n0\n"
+    exit: 0
+    stdout:
+    - contains: "Shots fired   : 0"
+    - contains: "Ships left    : 4"
+    - contains: "Closest miss  : n/a"
+  - name: "fin d'entrée EOF pendant les coordonnées de tir : code 1 + stderr"
+    points: 0.5
+    stdin: "2\n5\n0\n"
+    exit: 1
+    stderr:
+    - contains: Unexpected end of input.
+
+- name: CDC-3 Sonar après un tir touché
+  points: 1
+  tests:
+  - name: "un navire déjà touché (CELL_HIT) n'est plus compté par le sonar"
+    points: 1
+    stdin: "2\n5\n0\n1\n4\n0\n0\n0\n"
+    exit: 0
+    stdout:
+    - contains: "HIT at (R0, C1)! Ships remaining : 3"
+    - contains: "Sonar at (R0, C0) : 0 ship(s) detected in 3x3 area."
+
+- name: CDC-4 Double tir sur la même case
+  points: 1
+  tests:
+  - name: "tirer deux fois sur (0,0) ou (0,1) affiche Already targeted et ne fausse pas les stats"
+    points: 1
+    stdin: "2\n5\n0\n0\n5\n0\n0\n5\n0\n1\n5\n0\n1\n6\n0\n"
+    exit: 0
+    stdout:
+    - contains: "Already targeted (R0, C0)."
+    - contains: "Already targeted (R0, C1)."
+    - contains: "Shots fired   : 2"
+    - contains: "Hits          : 1"
+    - contains: "Misses        : 1"
+    - contains: "Accuracy      : 50.0 %"

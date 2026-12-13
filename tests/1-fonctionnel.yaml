@@ -1,0 +1,92 @@
+# Tests fonctionnels Baygon — NAVAL RADAR (1h30)
+# Fichier : 1-fonctionnel
+version: 1
+name: "Niveau 1 : fonctionnel — les exemples de l'énoncé, à faire passer en premier"
+points: 11.5
+executable: ../app
+filters:
+  trim: true
+tests:
+
+- name: CDC-1 Graine, menu et garde
+  points: 1
+  tests:
+  - name: menu, flotte non déployée, saisie contrôlée, puis sortie
+    points: 0.5
+    stdin: "9\nabc\n3\n0\n"
+    exit: 0
+    stdout:
+    - contains: "=========== NAVAL RADAR ==========="
+    - contains: "Your choice [0..6] : "
+    - contains: Invalid input, try again.
+    - contains: No fleet deployed.
+    - contains: Leaving radar station. Goodbye.
+  - name: "reproductibilité : ./app 7 deux fois identiques ; ./app == ./app 42 ; 7 != 42"
+    points: 0.5
+    executable: /bin/sh
+    args:
+    - -c
+    - "for seed in 7 7 '' 42; do echo \"== seed [$seed]\"; printf '1\\n4\\n0\\n0\\n4\\n2\\n2\\n4\\n4\\n4\\n0\\n' | ./app $seed; done"
+    exit: 0
+    stdout:
+    - contains: Random fleet deployed (4 ships).
+    - regex: '(?s)== seed \[7\]\n(.*?)\n== seed \[7\]\n\1\n== seed \[\]\n(.*?)\n== seed \[42\]\n\2$'
+    - not:
+      - regex: '(?s)== seed \[7\]\n(.*?)\n== seed \[7\]\n.*== seed \[42\]\n\1$'
+
+- name: CDC-2 Déploiement et affichage du radar
+  points: 3
+  tests:
+  - name: chargement de la flotte démo et affichage du radar (navires cachés)
+    points: 3
+    stdin: "2\n3\n0\n"
+    exit: 0
+    stdout:
+    - contains: Demonstration fleet loaded (4 ships).
+    - contains: "   | C0 C1 C2 C3 C4"
+    - contains: "---+---------------"
+    - contains: "R0 |  .  .  .  .  ."
+    - contains: "R4 |  .  .  .  .  ."
+
+- name: CDC-3 Sonar 3x3
+  points: 2.5
+  tests:
+  - name: "sonar sur coin (0,0), centre-haut (1,2) et coin (4,4)"
+    points: 2.5
+    stdin: "2\n4\n0\n0\n4\n1\n2\n4\n4\n4\n0\n"
+    exit: 0
+    stdout:
+    - contains: "Sonar at (R0, C0) : 1 ship(s) detected in 3x3 area."
+    - contains: "Sonar at (R1, C2) : 2 ship(s) detected in 3x3 area."
+    - contains: "Sonar at (R4, C4) : 1 ship(s) detected in 3x3 area."
+
+- name: CDC-4 Tir et distance au navire le plus proche
+  points: 3
+  tests:
+  - name: "tir raté (0,0), tir touché (0,1), tir raté (2,2) et radar mis à jour"
+    points: 3
+    stdin: "2\n5\n0\n0\n5\n0\n1\n5\n2\n2\n3\n0\n"
+    exit: 0
+    stdout:
+    - contains: "MISS at (R0, C0)! Nearest ship : 1.00"
+    - contains: "HIT at (R0, C1)! Ships remaining : 3"
+    - contains: "MISS at (R2, C2)! Nearest ship : 1.41"
+    - contains: "R0 |  O  X  .  .  ."
+    - contains: "R2 |  .  .  O  .  ."
+
+- name: CDC-5 Historique 1D et rapport de mission
+  points: 2
+  tests:
+  - name: rapport complet après 1 touché et 2 ratés
+    points: 2
+    stdin: "2\n5\n0\n0\n5\n0\n1\n5\n2\n2\n6\n0\n"
+    exit: 0
+    stdout:
+    - contains: "--- MISSION REPORT ---"
+    - contains: "Shots fired   : 3"
+    - contains: "Hits          : 1"
+    - contains: "Misses        : 2"
+    - contains: "Accuracy      : 33.3 %"
+    - contains: "Ships left    : 3"
+    - contains: "Closest miss  : 1.00"
+    - contains: "Miss history  : 1.00 1.41"

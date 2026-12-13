@@ -1,0 +1,25 @@
+# Tests fonctionnels Baygon — NAVAL RADAR (1h30)
+# Fichier : 4-qualite
+version: 1
+name: Qualité — le programme se lance et termine avec le bon code
+points: 2
+executable: ../app
+filters:
+  trim: true
+tests:
+
+- name: "QUAL Qualité : comportement du programme"
+  points: 2
+  tests:
+  - name: Le programme se lance et quitte avec le code 0
+    points: 1
+    stdin: "0\n"
+    exit: 0
+    stdout:
+    - contains: Leaving radar station. Goodbye.
+  - name: Le programme termine avec le code 1 en fin d'entrée
+    points: 1
+    stdin: ""
+    exit: 1
+    stderr:
+    - contains: Unexpected end of input.
